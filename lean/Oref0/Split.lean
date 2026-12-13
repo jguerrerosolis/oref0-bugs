@@ -200,8 +200,12 @@ theorem passB_eq_self {P : List ℕ} {L : List Seg} (h : NoSplit P L) : passB P 
   simpa using passBAux_eq_self h false
 
 /-- With at least one basal change, a segment longer than 30 min always splits
-(history.js:16, `event.duration > 30`). So in a finished result every segment is ≤ 30 min,
-and every segment the shipped loop drops from the oracle's result is ≤ 30 min. -/
+(history.js:16, `event.duration > 30`). So in a finished result every segment is ≤ 30 min.
+Not proved here, only argued: with `iterB_sublist_iterF`, `passF_mono` and termination of
+both loops (not formalized), every segment the shipped loop drops from the oracle's result
+is ≤ 30 min. This bounds each dropped segment, not the total: with several basal changes
+several segments can be dropped (a 90-min temp at 10:00 with changes at 10:10 and 10:20
+loses 60 min). -/
 theorem dur_le_30_of_noSplit {P : List ℕ} (hP : P ≠ []) {L : List Seg} (h : NoSplit P L) :
     ∀ o ∈ L, o.dur ≤ 30 := by
   intro o ho

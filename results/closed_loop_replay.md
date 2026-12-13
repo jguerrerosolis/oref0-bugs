@@ -1,6 +1,6 @@
 # Closed-loop replay: SMBs above max_iob caused by the splitTimespan bug
 
-With a user-set temp basal of more than 30 minutes, during which the loop does not act, oref0 can stop counting about 1.5 U of insulin on board once the temp ends. It then gives SMBs that it computes as within `max_iob` and that are not: up to 0.7 U while the real IOB was already above `max_iob`, and up to 0.40 U above `max_iob` where it was not. Temps set by the loop itself did not produce this in the replay.
+With a user-set temp basal of more than 30 minutes, during which the loop does not act, oref0 can stop counting the temp's last chunk of insulin once the temp ends; in the witnesses, true IOB exceeded the IOB oref0 used by up to 2.53 U (1.56 U at the largest SMB). It then gives SMBs that it computes as within `max_iob` and that are not: up to 0.7 U while the real IOB was already above `max_iob`, and up to 0.40 U above `max_iob` where it was not. Temps set by the loop itself did not produce this in the replay.
 
 ## Setup
 
@@ -19,10 +19,12 @@ With a user-set temp basal of more than 30 minutes, during which the loop does n
 |---|---|---|---|---|---|
 | S1 | Europe/Madrid | 0 | 0 | | |
 | S1 | UTC | 0 | 0 | | |
-| S2 | Europe/Madrid | 16 | 13 | 0.200 U | 5, 0.088 U |
-| S2 | UTC | 8 | 8 | 0.396 U | 3, 0.396 U |
-| S3 | Europe/Madrid | 150 | 143 | 0.700 U | 22, 0.282 U |
-| S3 | UTC | 221 | 218 | 0.600 U | 33, 0.398 U |
+| S2 | Europe/Madrid | 16 | 13 | 0.200 U | 10, 0.088 U |
+| S2 | UTC | 8 | 8 | 0.396 U | 7, 0.396 U |
+| S3 | Europe/Madrid | 150 | 143 | 0.700 U | 111, 0.293 U |
+| S3 | UTC | 221 | 218 | 0.600 U | 152, 0.398 U |
+
+The last column counts cases with at least one SMB above `max_iob` without prior excess. An earlier version counted only the SMB with the largest `a` in each case and gave 5, 3, 22 and 33 cases (largest 0.282 U in Europe/Madrid S3). `closed_loop_summary.json` and `harness/replay.py` keep that earlier definition: `a_positive_with_prior_excess` refers to the SMB with the largest `a` in each case.
 
 "Prior excess" means the true IOB was already above `max_iob` before the SMB. That was the case in 332 of the 395 witnesses: the user temp had raised it, the bug hid it, and the loop kept adding SMBs.
 

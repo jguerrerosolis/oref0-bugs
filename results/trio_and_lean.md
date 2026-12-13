@@ -18,7 +18,7 @@ Proved in `Split.lean` (axioms: propext, Quot.sound):
 
 - the fixed loop keeps the total duration of the temp after any number of passes (`total_iterF`);
 - after any number of passes the shipped loop returns a sublist of the fixed loop's segments, so it can only lose duration (`iterB_sublist_iterF`, `total_iterB_le`);
-- a finished result has no segment longer than 30 min, so every dropped segment is at most 30 min (`dur_le_30_of_noSplit`).
+- a finished result has no segment longer than 30 min (`dur_le_30_of_noSplit`). Together with the sublist theorem and termination of both loops (argued, not formalized), every dropped segment is at most 30 min. This bounds each dropped segment, not the total: with several basal changes, several segments can be dropped (a 90-min temp at 10:00 with changes at 10:10 and 10:20 loses 60 min).
 
 Proved in `Grid.lean`: if every basal change is on the 30-minute grid, a temp of 30 minutes or less loses nothing, midnight included (`iterB_eq_iterF_grid`). Off the grid this fails. A 30-minute temp at 23:40 with a change at 23:45 loses the 10 minutes after midnight; real `lib/iob` gives 0.436 U shipped against 0.577 U fixed at 00:30 UTC for a 2 U/h temp over a 1.0/0.5 U/h schedule. The theorem does not cover the zero temps that `history.js` builds from pump suspends, which can be longer than 30 minutes.
 
@@ -47,6 +47,8 @@ Identical with `TZ` set to UTC, Europe/Madrid and America/New_York.
 
 - The loop dates from oref0 commit 0a018df6 (2016-08-28). There is no issue or PR about it in openaps/oref0 as of 2026-12-13.
 - nightscout/Trio#1067 (opened 2026-04-07) describes the mechanism.
-- kingst/trio-oref commit 3460e97c (2025-03-01, "Fix for iob splitting bug") has the same fix with a test, on a fork branch linked from Trio#1067.
+- kingst/trio-oref commit 3460e97c ("Fix for iob splitting bug"; authored 2025-03-01, committed 2025-11-20) has the same fix, on a fork branch linked from Trio#1067. Its test (`tests/iob-suspend-split.test.js`) covers suspends, not the lost final chunk.
+- Trio v1.0's Swift `IobHistory.swift` has a comment describing the bug ("a tempBasal longer than 30 minutes and has a profile basal rate change in the middle") and saying the author saw it in their own data.
+- Screven et al., "A Principled Framework for Safe Algorithm Updates in Automated Insulin Delivery Systems" (arXiv 2606.13882, 2026-06-11), compared Trio's JavaScript oref with its bug-fixed Swift port by shadow execution on 736,480 invocations from eight Trio users: the IOB results differed in 0.43% of invocations, with clinically meaningful differences in 0.03%. Samuel T. King, an author of that paper, also wrote Trio#1067 and the kingst commit.
 
-What this repository adds: the exact loss condition, the proofs for the model, the closed-loop measurement with SMB, and the list of affected Trio releases.
+What this repository adds: the loss condition (evaluated, not proved), the proofs for the model, a closed-loop replay with SMB on synthetic cases (Screven et al. already measured IOB mismatches on real data), and the list of affected Trio releases.

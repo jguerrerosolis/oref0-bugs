@@ -5,21 +5,21 @@
 This repository contains:
 
 - a Lean 4 model of the splitter with machine-checked proofs: the shipped loop can only lose duration, and a temp of 30 minutes or less loses nothing when every basal change is on the 30-minute grid;
-- an exhaustive check of the exact loss condition in the same model;
+- an exhaustive check of the exact loss condition in the same model (temps starting at 10:00; not a proof);
 - a closed-loop replay of the real oref0 code (with SMB, the oref1 features) showing SMBs that oref0 computes as within `max_iob` and that exceed it by true IOB;
 - a static check of which Trio releases shipped the same code;
-- a five-line patch and regression tests.
+- a five-line patch and regression tests (run with a minimal describe/it runner; oref0's own test suite was not run with mocha).
 
-The bug is known: nightscout/Trio#1067 describes it, and kingst/trio-oref commit 3460e97c (2025-03-01) fixes it in a fork. It is still present in openaps/oref0 (master and dev d219baf).
+The bug is known: nightscout/Trio#1067 describes it, a comment in Trio v1.0's Swift `IobHistory.swift` describes it and reports seeing it in real data, and kingst/trio-oref commit 3460e97c (authored 2025-03-01, committed 2025-11-20) fixes it in a fork. Screven et al. (arXiv 2606.13882, 2026) measured how often Trio's JavaScript and bug-fixed Swift IOB results differ on real data from eight users (0.43% of invocations; clinically meaningful in 0.03%). It is still present in openaps/oref0 (master and dev d219baf).
 
 ## Results
 
 | Finding | Where |
 |---|---|
 | A 3.0 U/h temp of 60 min at 11:10 with a basal change at 11:30 gives IOB 0.873 U at 12:40; the same delivery as two 30-min temps gives 2.038 U. With the patch both give 2.038 U. | `results/trio_and_lean.md` |
-| With one basal change inside the temp, the last chunk is lost exactly when the change lies strictly inside the second-to-last 30-min chunk (31 to 180 min, every offset). | `lean/Oref0/LossCondition.lean` |
+| With one basal change inside the temp, the last chunk is lost exactly when the change lies strictly inside the second-to-last 30-min chunk (31 to 180 min, every offset of the change, temps starting at 10:00; evaluated, not proved). Several changes can drop several chunks, more than 30 min in total. | `lean/Oref0/LossCondition.lean` |
 | On the 30-min grid, temps of 30 min or less lose nothing, midnight included. Off the grid they can (23:40 temp, change at 23:45). | `lean/Oref0/Grid.lean` |
-| In the closed-loop replay, loop-only cases gave no SMB above `max_iob`. With a user temp of more than 30 min and the loop paused, SMBs went above `max_iob` by up to 0.40 U where true IOB was below it, and SMBs of up to 0.7 U were given while true IOB was already above it. The fixed code gave none. | `results/closed_loop_replay.md` |
+| In the closed-loop replay, loop-only cases gave no SMB above `max_iob`. With a user temp of more than 30 min and the loop paused, SMBs went above `max_iob` by up to 0.40 U where true IOB was below it, and SMBs of up to 0.7 U were given while true IOB was already above it. The fixed code gave none, but that check could not fail (see the replay notes). | `results/closed_loop_replay.md` |
 | Trio v0.2.0 to v0.8.4 shipped the same splitter; Trio v1.0 computes IOB in Swift without the bug. Up to v0.8.4, a temp set from the Omnipod settings screen paused the loop, SMB included. | `results/trio_and_lean.md` |
 
 ## Scope
