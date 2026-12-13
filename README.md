@@ -1,90 +1,75 @@
-# oref0 IOB split bug: formal model, closed-loop replay and fix
+# oref0 bugs
 
-`splitTimespan` in oref0's `lib/iob/history.js` uses one `splitFound` flag for the whole pass. Once any segment of a pass has been split, every later segment of that pass that needs no split is dropped. For a temp basal longer than 30 minutes, the final chunk (up to 30 minutes) disappears from insulin on board (IOB) whenever the temp's second-to-last 30-minute chunk contains a basal schedule change.
+A collection of software-correctness bugs in [oref0](https://github.com/openaps/oref0) (OpenAPS), branch `dev` at commit d219baf. Each one compares what an oref0 function returns with what its own code, comments or callers say it should return, and each comes with a reproduction that loads oref0 unmodified.
 
-This repository contains:
+This is code review of open-source software. It is not clinical software, it estimates no effect on insulin delivery, and it gives no advice to anyone using these systems.
 
-- a Lean 4 model of the splitter with machine-checked proofs: the shipped loop can only lose duration, and a temp of 30 minutes or less loses nothing when every basal change is on the 30-minute grid;
-- an exhaustive check of the exact loss condition in the same model (temps starting at 10:00; not a proof);
-- a closed-loop replay of the real oref0 code (with SMB, the oref1 features) showing SMBs that oref0 computes as within `max_iob` and that exceed it by true IOB;
-- a static check of which Trio releases shipped the same code;
-- a five-line patch and regression tests (run with a minimal describe/it runner; oref0's own test suite was not run with mocha).
-- `more-bugs/`: 17 other bugs found in oref0 outside `splitTimespan`, each with a Node reproduction.
+## Bugs
 
-The bug is known: nightscout/Trio#1067 describes it, and kingst/trio-oref commit 3460e97c (2025-03-01) fixes it in a fork. It is still present in openaps/oref0 (master and dev d219baf).
+| Bug | Where | Prior report |
+|---|---|---|
+| [IOB loses the last chunk of long temp basals (`splitTimespan`)](bugs/iob-split/) | `lib/iob/history.js:51-79` | Known: nightscout/Trio#1067; fixed in Trio v1.0 |
+| [Insulin curve name is case-sensitive in calculate.js](bugs/iob-curve-case/) | `lib/iob/calculate.js:86,100` | None found |
+| [Invalid newest CGM reading corrupts COB bucketing](bugs/cob-invalid-first-reading/) | `lib/determine-basal/cob.js:39-108` | None found |
+| [maxCOBPredBG is not the maximum of the COB prediction](bugs/max-cob-pred-bg/) | `lib/determine-basal/determine-basal.js:647,649` | Known: openaps/oref0#1474 |
+| [Undeclared variables in determine-basal become globals](bugs/implicit-globals/) | `lib/determine-basal/determine-basal.js:607,621,1108` | Same class as openaps/oref0#1459 |
+| [Autosens misses a Rewind that is the newest pump event](bugs/autosens-rewind-index-0/) | `lib/determine-basal/autosens.js:35` | None found |
+| [Boolean sort comparator in autosens temp-target lookup](bugs/autosens-temptarget-sort/) | `lib/determine-basal/autosens.js:432` | None found |
+| [percentile() uses n·p instead of (n−1)·p](bugs/percentile-index/) | `lib/percentile.js:11` | None found |
+| [Carb entries without timestamp are counted twice](bugs/meal-carbs-without-timestamp/) | `lib/meal/history.js:80,91` | None found |
+| [journalCarbs counter is never reset](bugs/meal-journal-carbs-reset/) | `lib/meal/total.js:84-88` | None found |
+| [Target and carb-ratio schedules shift on DST days](bugs/profile-dst-schedule-shift/) | `lib/medtronic-clock.js` | None found |
+| [Active temp target is written into bg_targets](bugs/profile-temp-target-in-bg-targets/) | `lib/profile/targets.js:31,58-60` | None found |
+| [Last basal segment of 0 makes basalLookup undefined](bugs/profile-zero-last-basal/) | `lib/profile/basal.js:15-18` | None found |
+| [Carb-ratio bounds check never fires](bugs/profile-carb-ratio-bounds/) | `lib/profile/carbs.js:20` | Known: openaps/oref0#1477, PR #1473 |
+| [Calibration check in glucose-get-last never runs](bugs/glucose-calibration-check-dead/) | `lib/glucose-get-last.js:6,27-30` | None found |
+| [Glucose noise sorts readings by date string](bugs/glucose-noise-sort-by-string/) | `lib/calc-glucose-stats.js:9` | None found |
+| [with-raw-glucose checks fields that are never set](bugs/raw-glucose-dead-fields/) | `lib/with-raw-glucose.js:10,31` | None found |
+| [Autotune computes an average pump basal nobody reads](bugs/autotune-current-basal-unused/) | `lib/autotune-prep/categorize.js:194-205` | None found |
 
-## Results
+"None found" means no issue or pull request in openaps/oref0 describes the bug. Each folder has the details, the prior reports in other projects (Trio, AndroidAPS) and how to reproduce it.
 
-| Finding | Where |
-|---|---|
-| A 3.0 U/h temp of 60 min at 11:10 with a basal change at 11:30 gives IOB 0.873 U at 12:40; the same delivery as two 30-min temps gives 2.038 U. With the patch both give 2.038 U. | `results/trio_and_lean.md` |
-| With one basal change inside the temp, the last chunk is lost exactly when the change lies strictly inside the second-to-last 30-min chunk (31 to 180 min, every offset of the change, temps starting at 10:00; evaluated, not proved). Several changes can drop several chunks, more than 30 min in total. | `lean/Oref0/LossCondition.lean` |
-| On the 30-min grid, temps of 30 min or less lose nothing, midnight included. Off the grid they can (23:40 temp, change at 23:45). | `lean/Oref0/Grid.lean` |
-| In the closed-loop replay, loop-only cases gave no SMB above `max_iob`. With a user temp of more than 30 min and the loop paused, SMBs went above `max_iob` by up to 0.40 U where true IOB was below it, and SMBs of up to 0.7 U were given while true IOB was already above it. The fixed code gave none, but that check could not fail (see the replay notes). | `results/closed_loop_replay.md` |
-| Trio v0.2.0 to v0.8.4 shipped the same splitter; Trio v1.0 computes IOB in Swift without the bug. Up to v0.8.4, a temp set from the Omnipod settings screen paused the loop, SMB included. | `results/trio_and_lean.md` |
+## Method
 
-## Other oref0 bugs
+- The hypothesis and its pass/fail criterion were written and hashed before any script ran.
+- An independent review re-ran every script and checked each oracle.
+- `iob-split` also has a Lean 4 model with machine-checked proofs, a closed-loop replay with SMB, a patch and regression tests (`bugs/iob-split/`).
 
-`more-bugs/` lists 17 more software-correctness bugs in oref0 dev d219baf; no prior report was found for 15 of them. The most relevant:
-
-- **`cob.js`**: an invalid newest CGM reading (< 39) is averaged into the first bucket and changes the current deviation; with `display_time` and a gap, the function throws.
-- **`medtronic-clock.js`**: on DST days, target and carb-ratio schedules switch one hour off from basal and ISF.
-- **`profile/targets.js`**: an active temp target is written into `bg_targets`, which is then saved and uploaded as if it were the schedule.
-- **`glucose-get-last.js`**: calibration records are filtered out before the check that should stop at them, so that check never runs.
-- **`percentile.js`**: the median used by autosens and autotune is not a median (n·p instead of (n−1)·p).
-
-Full table, prior reports and reproduction steps: [`more-bugs/README.md`](more-bugs/README.md).
-
-## Scope
-
-This is software verification work on open-source code. It is not clinical software and gives no dosing advice. The replay uses a synthetic CGM trace that does not respond to insulin, so it says nothing about glucose outcomes, and its frequencies are conditional on how the cases were generated.
-
-## Layout
-
-```
-fix/        splitTimespan.patch, iob-split.test.js, run_mocha_shim.js
-harness/    closed_loop.js (Node harness around oref0's lib/), replay.py (case generator and analysis)
-lean/       Lean 4 project: Oref0/Split.lean, Oref0/Grid.lean, Oref0/LossCondition.lean
-results/    closed_loop_replay.md, trio_and_lean.md, closed_loop_summary.json, closed_loop_witnesses.json
-more-bugs/  other oref0 findings outside splitTimespan, with reproductions (see more-bugs/README.md)
-```
+Checked and not bugs: the exponential insulin curve is self-consistent; SMB rounding with `Math.floor` loses no increment for the increments oref0 uses (0.1, 0.05, 0.025); the ISF lookup cache is never shared between profiles; `medtronic-clock.js` keeps milliseconds, but its callers compare against times with the same milliseconds.
 
 ## Reproduce
 
-oref0 at the tested commit, next to this repository (or point `OREF0_DIR` at it):
+Clone oref0 next to this repository:
 
 ```sh
 git clone https://github.com/openaps/oref0.git
 cd oref0 && git checkout d219baf && npm install && cd ..
 ```
 
-Closed-loop replay (Node 24 and Python 3; `--dev` runs 16 cases in about a minute, the full run takes about 70 minutes on 6 cores):
+For every bug except `iob-split`, the scripts are in `repro/` (Node ≥ 13; results were produced with Node v24.20.0):
 
 ```sh
-python harness/replay.py --dev
-python harness/replay.py
+cd oref0-bugs/repro
+OREF0_DIR=../../oref0 node h01_h04_profile.js
+OREF0_DIR=../../oref0 node h05_maxcobpredbg.js
+OREF0_DIR=../../oref0 node h06_h10_autosens_meal.js
+OREF0_DIR=../../oref0 node h11_h13_iob_numeric.js
+OREF0_DIR=../../oref0 node r2_round2.js
 ```
 
-The harness reads the time zone from `TZ`, which `replay.py` sets for each run. The full run writes `results/closed_loop_summary.json` and `results/closed_loop_witnesses.json`.
+Each output line is `{"id", "confirmed", "detail"}`; each bug's README gives its id. Where a function is not exported, the original source is compiled in memory with one export line appended. For `iob-split`, see [`bugs/iob-split/README.md`](bugs/iob-split/README.md).
 
-Lean (toolchain in `lean/lean-toolchain`, Mathlib v4.36.0):
+## Limits
 
-```sh
-cd lean
-lake exe cache get
-lake build
+- Reproductions are function-level, with synthetic inputs. How often each trigger occurs in real data has not been measured.
+- Statements about Trio's Swift port come from reading its source, not from running it.
+
+## Layout
+
 ```
-
-Regression tests, from the oref0 checkout:
-
-```sh
-cp ../oref0-iob-split-bug/fix/iob-split.test.js tests/
-TZ=UTC node ../oref0-iob-split-bug/fix/run_mocha_shim.js tests/iob-split.test.js   # 2 of 3 fail
-git apply ../oref0-iob-split-bug/fix/splitTimespan.patch
-TZ=UTC node ../oref0-iob-split-bug/fix/run_mocha_shim.js tests/iob-split.test.js   # all pass
+bugs/<name>/   one folder per bug (README; iob-split also has fix/, harness/, lean/, results/)
+repro/         shared Node reproductions for all bugs except iob-split
 ```
-
-With mocha and should installed, `npx mocha tests/iob-split.test.js` runs the same file.
 
 ## License
 

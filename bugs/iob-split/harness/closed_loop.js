@@ -23,7 +23,7 @@ const fs = require('fs');
 const path = require('path');
 const Module = require('module');
 // oref0 checkout: OREF0_DIR, or ../oref0 next to this repository by default
-const lib = path.join(process.env.OREF0_DIR || path.join(__dirname, '..', '..', 'oref0'), 'lib');
+const lib = path.join(process.env.OREF0_DIR || path.join(__dirname, '..', '..', '..', '..', 'oref0'), 'lib');
 const historyFile = path.join(lib, 'iob', 'history.js');
 
 const BUGGY = `            _.forEach(splitterMoments,function split(p) {
