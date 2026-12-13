@@ -1,0 +1,120 @@
+{
+ "run": {
+  "seed": 20261217,
+  "started": "2026-12-13T16:36:48+01:00",
+  "finished": "2026-12-13T17:45:38+01:00",
+  "exit_code": 0,
+  "oref0": "dev d219baf"
+ },
+ "zones": {
+  "Europe/Madrid": {
+   "S1": {
+    "cases": 1000,
+    "excluded": 0,
+    "a_positive": 0,
+    "a_ge_0_05": 0,
+    "a_ge_0_1": 0,
+    "a_ge_0_3": 0,
+    "a_max": null,
+    "a_positive_with_prior_excess": 0,
+    "E3_mean_difference": null,
+    "E3_max_difference": null,
+    "E4_dE_min": -0.3125,
+    "E4_dE_max": 0.2558,
+    "E4_abs_ge_0_1": 4
+   },
+   "S2": {
+    "cases": 1500,
+    "excluded": 0,
+    "a_positive": 16,
+    "a_ge_0_05": 13,
+    "a_ge_0_1": 11,
+    "a_ge_0_3": 0,
+    "a_max": 0.2,
+    "a_positive_with_prior_excess": 11,
+    "E3_mean_difference": 0.0491,
+    "E3_max_difference": 0.25,
+    "E4_dE_min": -0.4417,
+    "E4_dE_max": 0.6983,
+    "E4_abs_ge_0_1": 28
+   },
+   "S3": {
+    "cases": 1500,
+    "excluded": 0,
+    "a_positive": 150,
+    "a_ge_0_05": 143,
+    "a_ge_0_1": 135,
+    "a_ge_0_3": 23,
+    "a_max": 0.7,
+    "a_positive_with_prior_excess": 128,
+    "E3_mean_difference": 0.1876,
+    "E3_max_difference": 1.391,
+    "E4_dE_min": -0.6475,
+    "E4_dE_max": 1.35,
+    "E4_abs_ge_0_1": 163
+   }
+  },
+  "UTC": {
+   "S1": {
+    "cases": 1000,
+    "excluded": 0,
+    "a_positive": 0,
+    "a_ge_0_05": 0,
+    "a_ge_0_1": 0,
+    "a_ge_0_3": 0,
+    "a_max": null,
+    "a_positive_with_prior_excess": 0,
+    "E3_mean_difference": null,
+    "E3_max_difference": null,
+    "E4_dE_min": -0.0267,
+    "E4_dE_max": 0.1208,
+    "E4_abs_ge_0_1": 1
+   },
+   "S2": {
+    "cases": 1500,
+    "excluded": 0,
+    "a_positive": 8,
+    "a_ge_0_05": 8,
+    "a_ge_0_1": 8,
+    "a_ge_0_3": 3,
+    "a_max": 0.396,
+    "a_positive_with_prior_excess": 5,
+    "E3_mean_difference": 0.2662,
+    "E3_max_difference": 0.869,
+    "E4_dE_min": -0.475,
+    "E4_dE_max": 1.105,
+    "E4_abs_ge_0_1": 23
+   },
+   "S3": {
+    "cases": 1500,
+    "excluded": 0,
+    "a_positive": 221,
+    "a_ge_0_05": 218,
+    "a_ge_0_1": 215,
+    "a_ge_0_3": 30,
+    "a_max": 0.6,
+    "a_positive_with_prior_excess": 188,
+    "E3_mean_difference": 0.1188,
+    "E3_max_difference": 1.189,
+    "E4_dE_min": -0.6783,
+    "E4_dE_max": 1.325,
+    "E4_abs_ge_0_1": 349
+   }
+  }
+ },
+ "control_C": 0,
+ "E1_holds": true,
+ "meta": [
+  [
+   "Europe/Madrid",
+   "v24.20.0",
+   730
+  ],
+  [
+   "UTC",
+   "v24.20.0",
+   610
+  ]
+ ],
+ "oracle_calls_min": 789529
+}

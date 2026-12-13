@@ -1,0 +1,26 @@
+diff --git a/lib/iob/history.js b/lib/iob/history.js
+index 5c7ffe6..87b33f5 100644
+--- a/lib/iob/history.js
++++ b/lib/iob/history.js
+@@ -60,16 +60,20 @@ function splitTimespan(event, splitterMoments) {
+         splitFound = false;
+ 
+         _.forEach(results,function split(o) {
++            // track the split per segment: a shared flag would drop every later
++            // segment of this pass that does not need splitting
++            var segmentSplit = false;
+             _.forEach(splitterMoments,function split(p) {
+                 var splitResult = splitTimespanWithOneSplitter(o,p);
+                 if (splitResult.length > 1) {
+                     resultArray = resultArray.concat(splitResult);
+                     splitFound = true;
++                    segmentSplit = true;
+                     return false;
+                 }
+             });
+ 
+-            if (!splitFound) resultArray = resultArray.concat([o]);
++            if (!segmentSplit) resultArray = resultArray.concat([o]);
+ 
+         });
+ 
