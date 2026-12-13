@@ -10,7 +10,7 @@ This repository contains:
 - a static check of which Trio releases shipped the same code;
 - a five-line patch and regression tests (run with a minimal describe/it runner; oref0's own test suite was not run with mocha).
 
-The bug is known: nightscout/Trio#1067 describes it, a comment in Trio v1.0's Swift `IobHistory.swift` describes it and reports seeing it in real data, and kingst/trio-oref commit 3460e97c (authored 2025-03-01, committed 2025-11-20) fixes it in a fork. Screven et al. (arXiv 2606.13882, 2026) measured how often Trio's JavaScript and bug-fixed Swift IOB results differ on real data from eight users (0.43% of invocations; clinically meaningful in 0.03%). It is still present in openaps/oref0 (master and dev d219baf).
+The bug is known: nightscout/Trio#1067 describes it, and kingst/trio-oref commit 3460e97c (2025-03-01) fixes it in a fork. It is still present in openaps/oref0 (master and dev d219baf).
 
 ## Results
 
@@ -33,6 +33,7 @@ fix/        splitTimespan.patch, iob-split.test.js, run_mocha_shim.js
 harness/    closed_loop.js (Node harness around oref0's lib/), replay.py (case generator and analysis)
 lean/       Lean 4 project: Oref0/Split.lean, Oref0/Grid.lean, Oref0/LossCondition.lean
 results/    closed_loop_replay.md, trio_and_lean.md, closed_loop_summary.json, closed_loop_witnesses.json
+more-bugs/  other oref0 findings outside splitTimespan, with reproductions (see more-bugs/README.md)
 ```
 
 ## Reproduce
