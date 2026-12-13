@@ -9,6 +9,7 @@ This repository contains:
 - a closed-loop replay of the real oref0 code (with SMB, the oref1 features) showing SMBs that oref0 computes as within `max_iob` and that exceed it by true IOB;
 - a static check of which Trio releases shipped the same code;
 - a five-line patch and regression tests (run with a minimal describe/it runner; oref0's own test suite was not run with mocha).
+- `more-bugs/`: 17 other bugs found in oref0 outside `splitTimespan`, each with a Node reproduction.
 
 The bug is known: nightscout/Trio#1067 describes it, and kingst/trio-oref commit 3460e97c (2025-03-01) fixes it in a fork. It is still present in openaps/oref0 (master and dev d219baf).
 
@@ -21,6 +22,18 @@ The bug is known: nightscout/Trio#1067 describes it, and kingst/trio-oref commit
 | On the 30-min grid, temps of 30 min or less lose nothing, midnight included. Off the grid they can (23:40 temp, change at 23:45). | `lean/Oref0/Grid.lean` |
 | In the closed-loop replay, loop-only cases gave no SMB above `max_iob`. With a user temp of more than 30 min and the loop paused, SMBs went above `max_iob` by up to 0.40 U where true IOB was below it, and SMBs of up to 0.7 U were given while true IOB was already above it. The fixed code gave none, but that check could not fail (see the replay notes). | `results/closed_loop_replay.md` |
 | Trio v0.2.0 to v0.8.4 shipped the same splitter; Trio v1.0 computes IOB in Swift without the bug. Up to v0.8.4, a temp set from the Omnipod settings screen paused the loop, SMB included. | `results/trio_and_lean.md` |
+
+## Other oref0 bugs
+
+`more-bugs/` lists 17 more software-correctness bugs in oref0 dev d219baf; no prior report was found for 15 of them. The most relevant:
+
+- **`cob.js`**: an invalid newest CGM reading (< 39) is averaged into the first bucket and changes the current deviation; with `display_time` and a gap, the function throws.
+- **`medtronic-clock.js`**: on DST days, target and carb-ratio schedules switch one hour off from basal and ISF.
+- **`profile/targets.js`**: an active temp target is written into `bg_targets`, which is then saved and uploaded as if it were the schedule.
+- **`glucose-get-last.js`**: calibration records are filtered out before the check that should stop at them, so that check never runs.
+- **`percentile.js`**: the median used by autosens and autotune is not a median (n·p instead of (n−1)·p).
+
+Full table, prior reports and reproduction steps: [`more-bugs/README.md`](more-bugs/README.md).
 
 ## Scope
 
