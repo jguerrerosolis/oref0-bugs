@@ -61,8 +61,17 @@ Each output line is `{"id", "confirmed", "detail"}`; each bug's README gives its
 
 ## Limits
 
-- Reproductions are function-level, with synthetic inputs. How often each trigger occurs in real data has not been measured.
+- Reproductions are function-level, with synthetic inputs. For the bugs listed above, how often each trigger occurs in real data has not been measured (but see the next section).
 - Statements about Trio's Swift port come from reading its source, not from running it.
+
+## Checked on real CGM data and left out
+
+Two more candidates were measured on public CGM datasets that need no access request: AZT1D (Dexcom G6, 25 subjects, CC BY 4.0) and T1D-UOM (17 subjects, CC BY 4.0). Both are reproducible in synthetic tests but rare in real 5-minute data, so they are not listed as bugs. Criteria were hashed before each run, as above.
+
+- **Autosens with gaps in the CGM trace** (`lib/determine-basal/autosens.js` assumes 5-minute deltas and does not fill gaps). In AZT1D, 25.5% of daily windows contain a gap, but the autosens ratio changes by 0.05 or more in only 2.5% of them (95% CI 1.6–3.4%, 1,053 windows). In T1D-UOM it is 1.5% for subjects sampled every 5 minutes, and 21–64% per subject for those sampled every 9 or 15 minutes. The issue only matters with sparse CGM data.
+- **`cob.js` modifies the glucose array it is given** (`lib/meal/total.js` calls it once per carb entry, plus once more, so readings 2 minutes apart or less are merged again on every call). In AZT1D, mealCOB changes by at least 5 g, or currentDeviation by at least 2, at 7 of 25,056 hourly points (0.028%, 95% CI 0.008–0.053%). A random control of 300 points showed no change.
+
+For `cob-invalid-first-reading`, the trigger cannot be measured from these datasets. The exports appear to drop CGM error codes: AZT1D has no reading below 39 mg/dL, and T1D-UOM has only 7 after converting from mmol/L.
 
 ## Layout
 
